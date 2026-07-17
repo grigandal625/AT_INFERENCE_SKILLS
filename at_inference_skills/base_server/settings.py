@@ -101,6 +101,18 @@ if not sqlite_db_name.is_absolute():
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_EXPOSE_HEADERS = ['*']
 
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
+
 
 SQLITE_CONFIG = {
     "ENGINE": "django.db.backends.sqlite3",
@@ -125,7 +137,7 @@ DATABASES = {"default": default_db}
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "at_inference_skills.utils.autoschema.AutoSchema",
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'at_inference_skills.utils.authentication.ATAuthentication',
     ]
 }
 

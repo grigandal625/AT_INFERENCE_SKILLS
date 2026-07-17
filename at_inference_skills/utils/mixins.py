@@ -4,8 +4,6 @@ from at_queue.core.at_component import Union
 from pydantic import BaseModel
 from rest_framework import exceptions
 
-from at_inference_skills.utils.serializers import AuthTokenParamSerializer
-
 
 class UserData(BaseModel):
     id: int
@@ -48,35 +46,3 @@ class ComponentMixin:
             if not component:
                 raise exceptions.APIException("Component not found")
         return component
-
-    async def get_user_id_or_auth_token(self: Union[viewsets.GenericViewSet, "ComponentMixin"]) -> str:
-
-        serializer = AuthTokenParamSerializer(data=self.request.query_params)
-        await serializer.ais_valid(raise_exception=True)
-        auth_token = serializer.data.get("auth_token")
-
-        component = self.component
-
-        user_id_or_token = await component.get_user_id_or_token(auth_token, raize_on_failed=False)
-        self.user_id = str(user_id_or_token)
-        return str(user_id_or_token)
-
-    async def get_user_data(self: Union[viewsets.GenericViewSet, "ComponentMixin"]) -> UserData:
-        serializer = AuthTokenParamSerializer(data=self.request.query_params)
-        await serializer.ais_valid(raise_exception=True)
-        auth_token = serializer.data.get("auth_token")
-
-        component = self.component
-
-        try:
-            data = await component.exec_external_method(
-                reciever="ATUser",
-                method="me",
-                method_args={},
-                auth_token=auth_token
-            )
-        except Exception as e:
-            raise exceptions.APIException(str(e))
-
-        self.user_data = UserData(**data)
-        return self.user_data

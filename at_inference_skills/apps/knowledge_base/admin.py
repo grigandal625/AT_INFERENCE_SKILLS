@@ -5,8 +5,8 @@ from at_inference_skills.apps.knowledge_base import models
 
 @admin.register(models.KnowledgeBase)
 class KnowledgeBaseAdmin(admin.ModelAdmin):
-    list_display = ('name', 'user_id')
-    search_fields = ('name', 'user_id')
+    list_display = ('name', 'user_id', 'username')
+    search_fields = ('name', 'user_id', 'username')
 
 
 @admin.register(models.Fact)

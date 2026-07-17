@@ -28,6 +28,7 @@ class ConditionComponentSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.ConditionComponent
         exclude = 'rule',
+        read_only_fields = 'number',
 
 
 class ConclusionComponentSerializer(serializers.ModelSerializer):
@@ -89,10 +90,11 @@ class RuleSerializer(serializers.ModelSerializer):
     async def _create_components(self, rule, kb, condition_data, conclusion_data):
         if condition_data is not None:
             creating_conditions = []
-            for component_data in condition_data:
+            for i, component_data in enumerate(condition_data):
                 component_data['fact'], _ = await models.Fact.objects.aget_or_create(
                     name=component_data['fact'],
-                    knowledge_base=kb
+                    knowledge_base=kb,
+                    number=i+1,
                 )
                 creating_conditions.append(
                     models.ConditionComponent(rule=rule, **component_data))

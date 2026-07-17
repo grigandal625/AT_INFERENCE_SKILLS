@@ -1,3 +1,5 @@
+import logging
+
 from adrf import mixins
 from adrf import viewsets
 from asgiref.sync import sync_to_async
@@ -7,6 +9,7 @@ from drf_spectacular.utils import OpenApiParameter
 from rest_framework import response
 from rest_framework.decorators import action
 from rest_framework.filters import SearchFilter
+from rest_framework.permissions import IsAuthenticated
 
 from at_inference_skills.apps.knowledge_base.inference import kb_graph
 from at_inference_skills.apps.knowledge_base.inference.kb_graph_serializers import KBGraphReadSerializer
@@ -14,25 +17,24 @@ from at_inference_skills.apps.knowledge_base.models import KnowledgeBase
 from at_inference_skills.apps.knowledge_base.models import Rule
 from at_inference_skills.apps.knowledge_base.serializers import KnowledgeBaseSerializer
 from at_inference_skills.apps.knowledge_base.serializers import RuleSerializer
-from at_inference_skills.utils.filters import ByAuthTokenFilter
+from at_inference_skills.utils.filters import ByUserIdFilter
 from at_inference_skills.utils.mixins import ComponentMixin
+
+logger = logging.getLogger(__name__)
 
 
 class KnowledgeBaseViewSet(viewsets.ModelViewSet, ComponentMixin):
     queryset = KnowledgeBase.objects.all()
     serializer_class = KnowledgeBaseSerializer
-    filter_backends = [ByAuthTokenFilter, SearchFilter]
+    filter_backends = [ByUserIdFilter, SearchFilter]
     search_fields = ['name', 'username']
+    permission_classes = [IsAuthenticated]
 
     async def perform_acreate(self, serializer: KnowledgeBaseSerializer):
-        user_id = await self.get_user_id_or_auth_token()
-        username = None
-        try:
-            user_data = await self.get_user_data()
-            username = user_data.username
-        except Exception:
-            pass
-        return serializer.asave(user_id=user_id, username=username)
+        return await serializer.asave(
+            user_id=self.request.user.id,
+            username=self.request.user.username
+        )
 
     async def aget_object(self) -> KnowledgeBase:
         return await super().aget_object()
@@ -81,8 +83,10 @@ class RuleViewSet(
     queryset = Rule.objects.all()
     serializer_class = RuleSerializer
 
-    filter_backends = [ByAuthTokenFilter]
+    filter_backends = [ByUserIdFilter]
     user_id_field = 'knowledge_base__user_id'
+
+    permission_classes = [IsAuthenticated]
 
     async def aget_queryset(self):
         queryset = await super().aget_queryset()
