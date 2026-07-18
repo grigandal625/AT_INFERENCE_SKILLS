@@ -1,6 +1,5 @@
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
 
 from at_inference_skills.apps.knowledge_base.inference.classes import TConclusion
 from at_inference_skills.apps.knowledge_base.inference.classes import TConclusionSet
@@ -34,13 +33,6 @@ class Fact(models.Model):  # Создание в БД таблицы "Факт"
     name = models.CharField(max_length=70, verbose_name='название')
     knowledge_base = models.ForeignKey(
         KnowledgeBase, on_delete=models.CASCADE, verbose_name='база знаний')
-
-    def save(self, *args, **kwargs):
-        if not self.user_id:
-            rules = Rule.objects.filter(Q(condition=self) | Q(conclusion=self))
-            if rules.count():
-                self.user_id = rules[0].knowledge_base.user_id
-        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.id}: {self.name}'

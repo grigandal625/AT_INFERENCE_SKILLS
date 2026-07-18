@@ -103,7 +103,7 @@ class TKBGraph:
                 return node
 
     def build_rule_node(self, rule_node: 'TRuleNode'):
-        for condition in ConditionComponent.objects.filter(condition=rule_node.store):
+        for condition in ConditionComponent.objects.filter(rule=rule_node.store):
             fact_node = self.select_node(lambda node: isinstance(
                 node, TFactNode) and node.store == condition.fact)
             if not fact_node:
@@ -111,7 +111,7 @@ class TKBGraph:
                 self.fact_nodes.append(fact_node)
             if not self.has_edge(f'{fact_node.id}-{rule_node.id}'):
                 _ = TKBEdge(fact_node, rule_node)
-        for conclusion in ConclusionComponent.objects.filter(conclusion=rule_node.store):
+        for conclusion in ConclusionComponent.objects.filter(rule=rule_node.store):
             fact_node = self.select_node(lambda node: isinstance(
                 node, TFactNode) and node.store == conclusion.fact)
             if not fact_node:
@@ -191,11 +191,11 @@ class TKBGraph:
 
     @property
     def all_conditions(self) -> QuerySet[ConditionComponent]:
-        return ConditionComponent.objects.filter(condition__knowledge_base=self.kb)
+        return ConditionComponent.objects.filter(rule__knowledge_base=self.kb)
 
     @property
     def all_conclusions(self) -> QuerySet[ConclusionComponent]:
-        return ConclusionComponent.objects.filter(conclusion__knowledge_base=self.kb)
+        return ConclusionComponent.objects.filter(rule__knowledge_base=self.kb)
 
     @property
     def graph(self):
@@ -388,9 +388,9 @@ class TKBEdge:
     @property
     def instance(self) -> ConditionComponent | ConclusionComponent:
         if isinstance(self.child, TRuleNode) and isinstance(self.parent, TFactNode):
-            return ConditionComponent.objects.get(condition=self.child.store, fact=self.parent.store)
+            return ConditionComponent.objects.get(rule=self.child.store, fact=self.parent.store)
         if isinstance(self.parent, TRuleNode) and isinstance(self.child, TFactNode):
-            return ConclusionComponent.objects.get(conclusion=self.parent.store, fact=self.child.store)
+            return ConclusionComponent.objects.get(rule=self.parent.store, fact=self.child.store)
         return None
 
     @property

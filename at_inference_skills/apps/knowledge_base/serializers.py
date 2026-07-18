@@ -11,7 +11,7 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer):
         read_only_fields = ('user_id',)
 
 
-class FactField(fields.Field):
+class FactField(fields.AsyncField):
     def to_representation(self, value: models.Fact):
         return value.name
 
@@ -21,9 +21,19 @@ class FactField(fields.Field):
 
         return data.strip()
 
+    async def ato_representation(self, value: models.Fact):
+        return value.name
+
+    async def ato_internal_value(self, data):
+        if not isinstance(data, str):
+            raise serializers.ValidationError("Expected string.")
+
+        return data.strip()
+
 
 class ConditionComponentSerializer(serializers.ModelSerializer):
     fact = FactField()
+    fact_id = serializers.IntegerField(read_only=True, source='fact.id')
 
     class Meta:
         model = models.ConditionComponent
@@ -33,6 +43,7 @@ class ConditionComponentSerializer(serializers.ModelSerializer):
 
 class ConclusionComponentSerializer(serializers.ModelSerializer):
     fact = FactField()
+    fact_id = serializers.IntegerField(read_only=True, source='fact.id')
 
     class Meta:
         model = models.ConclusionComponent
@@ -94,10 +105,9 @@ class RuleSerializer(serializers.ModelSerializer):
                 component_data['fact'], _ = await models.Fact.objects.aget_or_create(
                     name=component_data['fact'],
                     knowledge_base=kb,
-                    number=i+1,
                 )
                 creating_conditions.append(
-                    models.ConditionComponent(rule=rule, **component_data))
+                    models.ConditionComponent(rule=rule, number=i+1, **component_data))
 
             await models.ConditionComponent.objects.abulk_create(creating_conditions)
 
